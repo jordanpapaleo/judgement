@@ -1,6 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SettingsTab } from "../../store/ui";
 import { backend, overview, renderWithClient } from "../../test/backend";
 import { SettingsModal } from "./SettingsModal";
 
@@ -78,7 +80,7 @@ describe("SettingsModal", () => {
 
   it("switches themes and remembers the choice", async () => {
     renderWithClient(<SettingsModal tab="themes" onClose={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: /Dracula/ }));
+    await userEvent.click(screen.getByRole("radio", { name: "Dracula" }));
     expect(document.documentElement.dataset.theme).toBe("dracula");
     expect(localStorage.getItem("judgement-theme")).toBe("dracula");
   });
@@ -87,6 +89,40 @@ describe("SettingsModal", () => {
     renderWithClient(<SettingsModal tab="general" onClose={vi.fn()} />);
     expect(await screen.findByText(/only available in the packaged app/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Link judgement/ })).toBeDisabled();
+  });
+
+  it("uses the shared Settings layout with sections on the left", async () => {
+    renderWithClient(<SettingsModal tab="typography" onClose={vi.fn()} />);
+    expect(screen.getByRole("tablist", { name: "Settings sections" })).toHaveAttribute(
+      "aria-orientation",
+      "vertical",
+    );
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Agents",
+      "Typography",
+      "Themes",
+      "General",
+    ]);
+    expect(screen.getByRole("heading", { name: "Typography" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Font Size" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Line Height" })).toBeInTheDocument();
+  });
+
+  it("follows a deep link to another section while open", async () => {
+    function Host() {
+      const [tab, setTab] = useState<SettingsTab>("typography");
+      return (
+        <>
+          <button type="button" onClick={() => setTab("themes")}>
+            Link to themes
+          </button>
+          <SettingsModal tab={tab} onClose={vi.fn()} />
+        </>
+      );
+    }
+    renderWithClient(<Host />);
+    await userEvent.click(screen.getByRole("button", { name: "Link to themes" }));
+    expect(screen.getByRole("tab", { name: "Themes" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("closes on Escape", async () => {

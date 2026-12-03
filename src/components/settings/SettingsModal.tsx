@@ -1,6 +1,8 @@
-// Settings, in Helm's modal: tab bar, Typography / Themes / General like Helm,
-// plus an Agents tab for participation and inception mode.
+// Settings: Voltron's SettingsDialog (sections on the left, content on the
+// right) with the shared theme picker and controls, plus Judgement's Agents
+// section for participation and inception mode.
 import { Icon } from "@iconify/react";
+import { SettingRange, SettingsDialog, ThemePicker } from "@jordanpapaleo/voltron-ui";
 import { type ReactNode, useEffect, useState } from "react";
 import type { AutoLearn } from "../../bindings/AutoLearn";
 import type { GaugeRow } from "../../bindings/GaugeRow";
@@ -44,64 +46,25 @@ const HOOK_SNIPPET = `"hooks": {
 }`;
 
 export function SettingsModal({ tab, onClose }: { tab: SettingsTab; onClose: () => void }) {
-  const [active, setActive] = useState<SettingsTab>(tab);
+  // Controlled so a deep link (a new `tab`) switches sections while open.
+  const [active, setActive] = useState<string>(tab);
   useEffect(() => setActive(tab), [tab]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: modal backdrop captures clicks outside the dialog
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape is handled on the document
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-16"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Settings"
-        className="flex flex-col rounded-2xl border border-base-300 bg-base-200 shadow-2xl"
-        style={{ width: 760, maxHeight: "85vh" }}
-      >
-        <div className="relative flex shrink-0 items-center justify-center border-b border-base-300 px-6 py-4">
-          <h2 className="text-base font-semibold">Settings</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn-ghost btn-sm btn-circle absolute right-4"
-            aria-label="Close settings"
-          >
-            <Icon icon="uil:times" className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </div>
-        <div role="tablist" className="tabs tabs-border shrink-0 px-4">
-          {TABS.map((t) => (
-            <button
-              type="button"
-              role="tab"
-              key={t.id}
-              aria-selected={active === t.id}
-              onClick={() => setActive(t.id)}
-              className={`tab gap-2 ${active === t.id ? "tab-active" : ""}`}
-            >
-              <Icon icon={t.icon} className="h-4 w-4" aria-hidden="true" />
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div className="overflow-y-auto p-6">
-          {active === "agents" && <AgentsTab />}
-          {active === "typography" && <TypographyTab />}
-          {active === "themes" && <ThemesTab />}
-          {active === "general" && <GeneralTab />}
-        </div>
-      </div>
-    </div>
+    <SettingsDialog onClose={onClose} section={active} onSectionChange={setActive}>
+      {TABS.map((t) => (
+        <SettingsDialog.Section
+          key={t.id}
+          id={t.id}
+          label={t.label}
+          icon={<Icon icon={t.icon} className="h-4 w-4" aria-hidden="true" />}
+        >
+          {t.id === "agents" && <AgentsTab />}
+          {t.id === "typography" && <TypographyTab />}
+          {t.id === "themes" && <ThemesTab />}
+          {t.id === "general" && <GeneralTab />}
+        </SettingsDialog.Section>
+      ))}
+    </SettingsDialog>
   );
 }
 
@@ -337,57 +300,19 @@ function TemperatureGauge() {
 
 // ── Typography (Helm's sliders, applied to guidance text) ───────────────────
 
-function SliderRow({
-  label,
-  value,
-  min,
-  max,
-  step,
-  unit,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  unit: string;
-  onChange: (value: number) => void;
-}) {
-  return (
-    <label className="flex items-center gap-4">
-      <span className="w-36 shrink-0 text-right text-sm opacity-50">{label}</span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="range range-accent range-sm flex-1"
-      />
-      <span className="w-16 shrink-0 text-right text-sm tabular-nums">
-        {value}
-        {unit}
-      </span>
-    </label>
-  );
-}
-
 function TypographyTab() {
   const { display, update, reset } = useSettingsStore();
   return (
     <div className="flex flex-col gap-5">
-      <SliderRow
+      <SettingRange
         label="Font Size"
         value={display.fontSize}
         min={12}
         max={20}
-        step={1}
         unit="pt"
         onChange={(fontSize) => update({ fontSize })}
       />
-      <SliderRow
+      <SettingRange
         label="Line Height"
         value={display.lineHeight}
         min={1.2}
@@ -409,50 +334,19 @@ function TypographyTab() {
   );
 }
 
-// ── Themes (identical to Helm's picker) ────────────────────────────────────
+// ── Themes (the shared picker, light themes first) ─────────────────────────
+
+const SORTED_THEMES = [...THEMES].sort((a, b) =>
+  a.colorScheme !== b.colorScheme
+    ? a.colorScheme === "light"
+      ? -1
+      : 1
+    : a.name.localeCompare(b.name),
+);
 
 function ThemesTab() {
   const { theme, setTheme } = useThemeStore();
-  return (
-    <div className="grid grid-cols-3 gap-3">
-      {[...THEMES]
-        .sort((a, b) =>
-          a.colorScheme !== b.colorScheme
-            ? a.colorScheme === "light"
-              ? -1
-              : 1
-            : a.name.localeCompare(b.name),
-        )
-        .map((t) => {
-          const isActive = theme.id === t.id;
-          return (
-            <button
-              type="button"
-              key={t.id}
-              data-theme={t.id}
-              aria-pressed={isActive}
-              onClick={() => setTheme(t.id)}
-              className="rounded-xl border-2 p-4 text-left transition-all"
-              style={{
-                backgroundColor: "var(--color-base-100)",
-                color: "var(--color-base-content)",
-                borderColor: isActive ? "var(--color-primary)" : "var(--color-border)",
-                boxShadow: isActive ? "0 0 0 1px var(--color-primary)" : "none",
-              }}
-            >
-              <p className="mb-2 text-sm font-bold">{t.name}</p>
-              <p className="text-xs leading-relaxed" style={{ color: "var(--color-text-muted)" }}>
-                Assert only{" "}
-                <strong style={{ color: "var(--color-base-content)" }}>
-                  the parent's decisions
-                </strong>
-                , not its <span style={{ color: "var(--color-accent)" }}>children's</span> output.
-              </p>
-            </button>
-          );
-        })}
-    </div>
-  );
+  return <ThemePicker value={theme.id} onChange={setTheme} themes={SORTED_THEMES} />;
 }
 
 // ── General ────────────────────────────────────────────────────────────────
