@@ -66,7 +66,11 @@ describe("AppShell", () => {
   it("pauses from the toolbar", async () => {
     backend.on("set_participation", () => overview().settings);
     renderWithClient(<AppShell paused={false}>content</AppShell>);
-    await userEvent.click(screen.getByRole("button", { name: "Pause Judgement" }));
+    const pill = screen.getByRole("button", { name: "Pause Judgement" });
+    expect(pill).toHaveClass("vt-status-pill");
+    expect(pill).toHaveTextContent("Active");
+    expect(pill.querySelector(".vt-status-ok")).toBeInTheDocument();
+    await userEvent.click(pill);
     expect(backend.callsTo("set_participation")).toEqual([{ participation: "paused" }]);
   });
 
@@ -76,6 +80,7 @@ describe("AppShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
     const panel = screen.getByRole("complementary", { name: "Side panel" });
     expect(panel).toHaveTextContent("Nothing here yet");
+    expect(within(panel).getByRole("button", { name: "Add tool" })).toBeInTheDocument();
     expect(screen.getByRole("separator", { name: "Resize right panel" })).toBeInTheDocument();
   });
 
@@ -112,5 +117,12 @@ describe("AppShell", () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
     const nav = screen.getByRole("navigation", { name: "Navigation" });
     expect(within(nav).getByText("Judgement")).toHaveClass("font-semibold", "px-2", "py-2");
+  });
+
+  it("shows Paused as a warning status that resumes on click", () => {
+    renderWithClient(<AppShell paused={true}>content</AppShell>);
+    const pill = screen.getByRole("button", { name: "Resume Judgement" });
+    expect(pill).toHaveTextContent("Paused");
+    expect(pill.querySelector(".vt-status-warning")).toBeInTheDocument();
   });
 });

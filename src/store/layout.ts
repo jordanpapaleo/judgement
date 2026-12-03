@@ -1,12 +1,14 @@
 // Side panels (open/width), shared Voltron state saved per machine.
 import {
   type Bounds,
+  createDock,
   createPaneLayout,
   createPanelLayout,
+  emptyDock,
   singlePane,
 } from "@jordanpapaleo/voltron-ui";
 
-export const NAV_BOUNDS: Bounds = { min: 180, max: 360, initial: 220 };
+export const NAV_BOUNDS: Bounds = { min: 180, max: Number.POSITIVE_INFINITY, initial: 220 };
 
 /** Reads the pre-Voltron `judgement-layout` save: `{ leftOpen, navWidth }`. */
 function migrateOldLayout() {
@@ -26,4 +28,10 @@ export const judgementLayout = createPanelLayout({
 export const judgementPanes = createPaneLayout({
   storageKey: "judgement.panes",
   initial: singlePane("main"),
+});
+
+/** The right panel's Dock. No tools yet. */
+export const judgementRightDock = createDock({
+  storageKey: "judgement.dock.right",
+  initial: emptyDock("main"),
 });
