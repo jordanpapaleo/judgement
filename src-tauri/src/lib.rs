@@ -126,6 +126,7 @@ pub fn run() {
             MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_voltron_terminal::init())
         .manage(tray::TrayCache::default())
         .menu(app_menu)
         .on_menu_event(|app, event| match event.id().as_ref() {

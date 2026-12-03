@@ -26,6 +26,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 judgement-core = { path = "core", default-features = false }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
+# Voltron UI's shared terminal (linked checkout while developing; a git tag at release).
+tauri-plugin-voltron-terminal = { path = "../../voltron-ui/crates/tauri-plugin-voltron-terminal" }
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
 rusqlite = "0.37"

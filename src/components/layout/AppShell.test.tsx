@@ -1,11 +1,23 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTER } from "../../lib/knowledge";
 import { judgementLayout } from "../../store/layout";
 import { useUIStore } from "../../store/ui";
 import { backend, item, overview, renderWithClient } from "../../test/backend";
 import { AppShell } from "./AppShell";
+
+// The real xterm runs here (it lives in Voltron's dependencies); give jsdom what it needs.
+window.matchMedia ??= ((query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener() {},
+  removeListener() {},
+  addEventListener() {},
+  removeEventListener() {},
+  dispatchEvent: () => false,
+})) as unknown as typeof window.matchMedia;
 
 beforeEach(() => {
   backend.reset();
@@ -124,5 +136,22 @@ describe("AppShell", () => {
     const pill = screen.getByRole("button", { name: "Resume Judgement" });
     expect(pill).toHaveTextContent("Paused");
     expect(pill.querySelector(".vt-status-warning")).toBeInTheDocument();
+  });
+
+  it("offers Terminal in the right panel, opening a shell in the home folder", async () => {
+    backend.on("plugin:voltron-terminal|open", () => ({ id: "t1", title: "zsh" }));
+    backend.on("plugin:voltron-terminal|list", () => []);
+    backend.on("plugin:voltron-terminal|buffer", () => "");
+    backend.on("plugin:voltron-terminal|resize", () => null);
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add tool" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Terminal"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Terminal" }));
+    await vi.waitFor(() =>
+      expect(backend.callsTo("plugin:voltron-terminal|open")).toEqual([
+        { scope: "judgement", cwd: null, command: null },
+      ]),
+    );
   });
 });
