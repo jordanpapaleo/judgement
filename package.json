@@ -24,6 +24,7 @@
   "dependencies": {
     "@iconify-json/uil": "1.2.3",
     "@iconify/react": "6.0.2",
+    "@jordanpapaleo/voltron-ui": "file:../voltron-ui",
     "@tanstack/react-query": "5.108.0",
     "@tauri-apps/api": "2.12.4",
     "daisyui": "5.5.20",

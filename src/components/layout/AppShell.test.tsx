@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { EMPTY_FILTER } from "../../lib/knowledge";
-import { useLayoutStore } from "../../store/layout";
+import { judgementLayout } from "../../store/layout";
 import { useUIStore } from "../../store/ui";
 import { backend, item, overview, renderWithClient } from "../../test/backend";
 import { AppShell } from "./AppShell";
@@ -15,7 +15,9 @@ beforeEach(() => {
     item({ id: "B", tags: ["react"], repo_root: "/w/ui/.git" }),
   ]);
   localStorage.clear();
-  useLayoutStore.setState({ leftOpen: true, navWidth: 220 });
+  judgementLayout.setOpen("left", true);
+  judgementLayout.setOpen("right", false);
+  judgementLayout.resize("left", 220);
   useUIStore.setState({
     history: [{ name: "learnings" }],
     index: 0,
@@ -37,7 +39,7 @@ describe("AppShell", () => {
     expect(within(rail).getByRole("button", { name: "Knowledge" })).toBeInTheDocument();
     await userEvent.click(within(rail).getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem("judgement-layout") ?? "{}").leftOpen).toBe(false);
+    expect(JSON.parse(localStorage.getItem("judgement.panels") ?? "{}").left.open).toBe(false);
   });
 
   it("navigates with Back and Forward", async () => {
@@ -66,5 +68,39 @@ describe("AppShell", () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
     await userEvent.click(screen.getByRole("button", { name: "Pause Judgement" }));
     expect(backend.callsTo("set_participation")).toEqual([{ participation: "paused" }]);
+  });
+
+  it("opens an empty right panel from the toolbar", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    expect(screen.queryByRole("complementary", { name: "Side panel" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
+    const panel = screen.getByRole("complementary", { name: "Side panel" });
+    expect(panel).toHaveTextContent("Nothing here yet");
+    expect(screen.getByRole("separator", { name: "Resize right panel" })).toBeInTheDocument();
+  });
+
+  it("keeps the center as the single padded scroller", () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto", "px-8", "py-6");
+  });
+
+  it("uses the shared nav rows and rail", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    expect(await screen.findByRole("button", { name: /Learnings/ })).toHaveClass("vt-nav-row");
+    await userEvent.click(screen.getByRole("button", { name: "Toggle left panel" }));
+    expect(screen.getByRole("navigation", { name: "Navigation" })).toHaveClass("w-[52px]");
+  });
+
+  it("keeps only Settings in the footer and lists Help with the views", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    const nav = screen.getByRole("navigation", { name: "Navigation" });
+    const settings = within(nav).getByRole("button", { name: "Settings" });
+    const footer = settings.parentElement as HTMLElement;
+    expect(within(footer).getAllByRole("button")).toEqual([settings]);
+    const help = within(nav).getByRole("button", { name: /Help/ });
+    expect(help).toHaveClass("vt-nav-row");
+    await userEvent.click(help);
+    expect(useUIStore.getState().screen).toEqual({ name: "help" });
+    expect(help).toHaveAttribute("aria-current", "page");
   });
 });

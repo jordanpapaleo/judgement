@@ -1,7 +1,9 @@
 @import "tailwindcss";
+@import "@jordanpapaleo/voltron-ui/voltron.css";
 @plugin "daisyui" {
   themes: false;
 }
+@source "../node_modules/@jordanpapaleo/voltron-ui/dist";
 
 /* Theme colors come from [data-theme] blocks injected by injectThemeStyles()
    (src/lib/themes.ts, shared with Helm). Everything below derives from them. */
@@ -88,48 +90,7 @@ input[type="range"] {
   padding: 0 4px;
 }
 
-/* ── Workspace chrome (same as Helm) ─────────────────────────────── */
-
-.workspace-toolbar-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--color-base-content);
-  opacity: 0.8;
-  transition:
-    background-color 160ms ease,
-    opacity 160ms ease;
-}
-
-.workspace-toolbar-button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-base-content) 8%, transparent);
-  opacity: 1;
-}
-
-.workspace-toolbar-button:disabled {
-  opacity: 0.35;
-}
-
-.workspace-toolbar-button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
-}
-
-.workspace-separator {
-  background: color-mix(in srgb, var(--color-base-content) 6%, transparent);
-  transition: background-color 160ms ease;
-}
-
-.workspace-separator:hover,
-.workspace-separator:focus-visible {
-  background: color-mix(in srgb, var(--color-base-content) 18%, transparent);
-}
+/* Workspace chrome (title-bar buttons, panel separators, nav rows) comes from Voltron UI. */
 
 /* Long-form documents rendered in the app (the setup guide). */
 .prose-document {
