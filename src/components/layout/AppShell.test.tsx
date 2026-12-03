@@ -79,9 +79,13 @@ describe("AppShell", () => {
     expect(screen.getByRole("separator", { name: "Resize right panel" })).toBeInTheDocument();
   });
 
-  it("keeps the center as the single padded scroller", () => {
+  it("keeps the center as the single padded scroller, inside one pane", () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
-    expect(screen.getByRole("main")).toHaveClass("overflow-y-auto", "px-8", "py-6");
+    const pane = screen.getByRole("region", { name: "Learnings" });
+    expect(within(pane).getByText("content")).toHaveClass("overflow-y-auto", "px-8", "py-6");
+    for (const name of ["Split right", "Split down", "Expand pane", "Close pane"]) {
+      expect(within(pane).getByRole("button", { name })).toBeDisabled();
+    }
   });
 
   it("uses the shared nav rows and rail", async () => {

@@ -1,5 +1,10 @@
 // Side panels (open/width), shared Voltron state saved per machine.
-import { type Bounds, createPanelLayout } from "@jordanpapaleo/voltron-ui";
+import {
+  type Bounds,
+  createPaneLayout,
+  createPanelLayout,
+  singlePane,
+} from "@jordanpapaleo/voltron-ui";
 
 export const NAV_BOUNDS: Bounds = { min: 180, max: 360, initial: 220 };
 
@@ -15,4 +20,10 @@ export const judgementLayout = createPanelLayout({
   left: { bounds: NAV_BOUNDS },
   right: { open: false },
   migrate: migrateOldLayout,
+});
+
+/** The center pane workspace. One pane for now; splitting arrives per content type. */
+export const judgementPanes = createPaneLayout({
+  storageKey: "judgement.panes",
+  initial: singlePane("main"),
 });
