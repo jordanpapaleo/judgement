@@ -103,4 +103,10 @@ describe("AppShell", () => {
     expect(useUIStore.getState().screen).toEqual({ name: "help" });
     expect(help).toHaveAttribute("aria-current", "page");
   });
+
+  it("shows the app name at the top of the left nav", () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    const nav = screen.getByRole("navigation", { name: "Navigation" });
+    expect(within(nav).getByText("Judgement")).toHaveClass("font-semibold", "px-2", "py-2");
+  });
 });

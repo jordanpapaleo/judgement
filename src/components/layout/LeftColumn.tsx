@@ -90,6 +90,13 @@ export function LeftColumn() {
   return (
     <Nav label="Navigation" className="min-w-0 overflow-hidden">
       <Nav.Header>
+        <Nav.Title
+          icon={
+            <Icon icon="uil:balance-scale" className="h-5 w-5 text-primary" aria-hidden="true" />
+          }
+        >
+          Judgement
+        </Nav.Title>
         {VIEWS.map((v) => (
           <Nav.Row
             key={v.id}
