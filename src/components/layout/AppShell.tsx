@@ -12,6 +12,7 @@ import {
 import { type ReactNode, useEffect } from "react";
 import { judgementLayout, judgementPanes } from "../../store/layout";
 import { type Screen, useUIStore } from "../../store/ui";
+import { PanelErrorBanner } from "../PanelErrorBanner";
 import { SettingsModal } from "../settings/SettingsModal";
 import { AppToolbar } from "./AppToolbar";
 import { IconRail, LeftColumn } from "./LeftColumn";
@@ -64,6 +65,7 @@ export function AppShell({ paused, children }: { paused: boolean | null; childre
           <RightPanel />
         </SidePanel>
       </AppFrame.Body>
+      <PanelErrorBanner />
       {settingsTab && <SettingsModal tab={settingsTab} onClose={closeSettings} />}
     </AppFrame>
   );

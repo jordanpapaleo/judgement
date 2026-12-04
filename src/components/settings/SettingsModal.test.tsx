@@ -102,6 +102,8 @@ describe("SettingsModal", () => {
       "Typography",
       "Themes",
       "General",
+      "Models",
+      "Terminal",
     ]);
     expect(screen.getByRole("heading", { name: "Typography" })).toBeInTheDocument();
     expect(screen.getByRole("slider", { name: "Font Size" })).toBeInTheDocument();
@@ -130,5 +132,30 @@ describe("SettingsModal", () => {
     renderWithClient(<SettingsModal tab="typography" onClose={onClose} />);
     await userEvent.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("SettingsModal tool sections", () => {
+  it("has Models and Terminal", async () => {
+    backend.on("plugin:voltron-chat|agents_status", () => ({
+      claude: {
+        installed: true,
+        path: "/opt/homebrew/bin/claude",
+        version: "2.1.328",
+        loggedIn: false,
+        authMethod: null,
+        email: null,
+        plan: null,
+        loginExpiresAt: null,
+      },
+      codex: { installed: false, version: null, signedIn: false, plan: null, models: [] },
+    }));
+    renderWithClient(<SettingsModal tab="agents" onClose={vi.fn()} />);
+    const names = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(names).toEqual(["Agents", "Typography", "Themes", "General", "Models", "Terminal"]);
+    await userEvent.click(screen.getByRole("tab", { name: "Models" }));
+    expect(await screen.findByText("Not signed in")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Terminal" }));
+    expect(screen.getByRole("heading", { name: "Terminal" })).toBeInTheDocument();
   });
 });

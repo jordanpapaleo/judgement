@@ -2,13 +2,22 @@
 // right) with the shared theme picker and controls, plus Judgement's Agents
 // section for participation and inception mode.
 import { Icon } from "@iconify/react";
-import { SettingRange, SettingsDialog, ThemePicker } from "@jordanpapaleo/voltron-ui";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  SettingRange,
+  SettingsDialog,
+  ThemePicker,
+  type ToolDefinition,
+  toolSettingsSections,
+} from "@jordanpapaleo/voltron-ui";
+import { chatTool } from "@jordanpapaleo/voltron-ui/chat";
+import { terminalTool } from "@jordanpapaleo/voltron-ui/terminal";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { AutoLearn } from "../../bindings/AutoLearn";
 import type { GaugeRow } from "../../bindings/GaugeRow";
 import type { Settings as StoreSettings } from "../../bindings/Settings";
 import { api, errorMessage } from "../../lib/api";
 import { joinArgs, splitArgs } from "../../lib/argv";
+import { chatBackend, chatStore } from "../../lib/chat";
 import { capitalize, relativeTime, TEMPERATURES } from "../../lib/format";
 import {
   useAutostart,
@@ -19,7 +28,9 @@ import {
   useStoreInfo,
   useStoreMutation,
 } from "../../lib/queries";
+import { terminalBackend } from "../../lib/terminal";
 import { THEMES } from "../../lib/themes";
+import { reportPanelError } from "../../store/errors";
 import { useSettingsStore } from "../../store/settings";
 import { useThemeStore } from "../../store/theme";
 import type { SettingsTab } from "../../store/ui";
@@ -31,6 +42,34 @@ const TABS: { id: SettingsTab; label: string; icon: string }[] = [
   { id: "themes", label: "Themes", icon: "uil:palette" },
   { id: "general", label: "General", icon: "uil:sliders-v-alt" },
 ];
+
+const toolIcon = (name: string) => <Icon icon={name} className="h-4 w-4" aria-hidden="true" />;
+
+/**
+ * Settings that come with Voltron's tools: the Chat tool brings Models, the
+ * Terminal tool brings Terminal. Only their `settings` are used here.
+ */
+function toolSettings() {
+  const chat = chatTool({
+    backend: chatBackend(),
+    store: chatStore(),
+    scope: "judgement",
+    appName: "Judgement",
+    onError: reportPanelError,
+  });
+  const terminal = terminalTool({ backend: terminalBackend, scope: "judgement" });
+  const tools: ToolDefinition[] = [
+    {
+      ...chat,
+      settings: chat.settings && { ...chat.settings, icon: toolIcon("uil:brackets-curly") },
+    },
+    {
+      ...terminal,
+      settings: terminal.settings && { ...terminal.settings, icon: toolIcon("uil:window") },
+    },
+  ];
+  return toolSettingsSections(tools);
+}
 
 const TEMPERATURE_HELP: Record<AutoLearn, string> = {
   off: "Learn is your only capture tool. Nothing runs when a session ends.",
@@ -49,6 +88,7 @@ export function SettingsModal({ tab, onClose }: { tab: SettingsTab; onClose: () 
   // Controlled so a deep link (a new `tab`) switches sections while open.
   const [active, setActive] = useState<string>(tab);
   useEffect(() => setActive(tab), [tab]);
+  const toolSections = useMemo(toolSettings, []);
   return (
     <SettingsDialog onClose={onClose} section={active} onSectionChange={setActive}>
       {TABS.map((t) => (
@@ -62,6 +102,16 @@ export function SettingsModal({ tab, onClose }: { tab: SettingsTab; onClose: () 
           {t.id === "typography" && <TypographyTab />}
           {t.id === "themes" && <ThemesTab />}
           {t.id === "general" && <GeneralTab />}
+        </SettingsDialog.Section>
+      ))}
+      {toolSections.map((section) => (
+        <SettingsDialog.Section
+          key={section.id}
+          id={section.id}
+          label={section.label}
+          icon={section.icon}
+        >
+          {section.render()}
         </SettingsDialog.Section>
       ))}
     </SettingsDialog>

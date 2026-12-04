@@ -127,6 +127,9 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_voltron_terminal::init())
+        .plugin(tauri_plugin_voltron_chat::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(tray::TrayCache::default())
         .menu(app_menu)
         .on_menu_event(|app, event| match event.id().as_ref() {

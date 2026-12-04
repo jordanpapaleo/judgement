@@ -1,11 +1,14 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTER } from "../../lib/knowledge";
+import { reportPanelError, usePanelErrors } from "../../store/errors";
 import { judgementLayout } from "../../store/layout";
 import { useUIStore } from "../../store/ui";
 import { backend, item, overview, renderWithClient } from "../../test/backend";
 import { AppShell } from "./AppShell";
+
+vi.mock("@tauri-apps/api/path", () => ({ homeDir: async () => "/Users/me" }));
 
 // The real xterm runs here (it lives in Voltron's dependencies); give jsdom what it needs.
 window.matchMedia ??= ((query: string) => ({
@@ -37,6 +40,7 @@ beforeEach(() => {
     filter: EMPTY_FILTER,
     settingsTab: null,
   });
+  usePanelErrors.setState({ message: null });
 });
 
 describe("AppShell", () => {
@@ -146,12 +150,26 @@ describe("AppShell", () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
     await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
     await userEvent.click(screen.getByRole("button", { name: "Add tool" }));
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Terminal"]);
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Chat", "Terminal"]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Terminal" }));
     await vi.waitFor(() =>
       expect(backend.callsTo("plugin:voltron-terminal|open")).toEqual([
         { scope: "judgement", cwd: null, command: null },
       ]),
     );
+  });
+});
+
+describe("panel errors", () => {
+  it("shows an error reported while Settings is open", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    useUIStore.getState().openSettings("models");
+    expect(await screen.findByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+    act(() => reportPanelError("Couldn't save the connection", new Error("disk full")));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't save the connection: disk full",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

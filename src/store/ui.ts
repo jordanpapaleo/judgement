@@ -11,7 +11,7 @@ export type Screen =
   | { name: "combine"; ids: string[] }
   | { name: "help" };
 
-export type SettingsTab = "agents" | "typography" | "themes" | "general";
+export type SettingsTab = "agents" | "typography" | "themes" | "general" | "models";
 
 const MAX_HISTORY = 100;
 

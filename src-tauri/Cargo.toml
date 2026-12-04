@@ -28,6 +28,10 @@ judgement-core = { path = "core", default-features = false }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 # Voltron UI's shared terminal (linked checkout while developing; a git tag at release).
 tauri-plugin-voltron-terminal = { path = "../../voltron-ui/crates/tauri-plugin-voltron-terminal" }
+# Voltron UI's shared chat engine; its `--voltron-chat-mcp` mode is handled first in main.
+tauri-plugin-voltron-chat = { path = "../../voltron-ui/crates/tauri-plugin-voltron-chat" }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
 rusqlite = "0.37"

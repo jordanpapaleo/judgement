@@ -15,3 +15,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async () => () => {},
 }));
+
+// jsdom has no ResizeObserver; Voltron's terminal view watches its size with one.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
