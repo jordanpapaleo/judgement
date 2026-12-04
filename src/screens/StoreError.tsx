@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 export function StoreError({ info }: { info: StoreInfo }) {
   return (
     <div className="flex h-full items-center justify-center p-8" data-tauri-drag-region>
-      <Card className="max-w-xl">
+      <Card>
         <p className="text-xs font-semibold text-error">▲ Store unavailable</p>
         <h1 className="mt-1 text-2xl font-bold">Judgement can't open its store</h1>
         <p className="mt-2 text-muted">

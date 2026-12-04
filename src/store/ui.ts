@@ -1,5 +1,6 @@
 // Which screen is showing, with Back/Forward history like Helm's, plus the
 // Knowledge filter (the sidebar's Scopes and Tags sections drive it).
+import { createHistory } from "@jordanpapaleo/voltron-ui";
 import { create } from "zustand";
 import { EMPTY_FILTER, type KnowledgeFilter } from "../lib/knowledge";
 
@@ -13,17 +14,15 @@ export type Screen =
 
 export type SettingsTab = "agents" | "typography" | "themes" | "general" | "models";
 
-const MAX_HISTORY = 100;
+const start: Screen = { name: "learnings" };
 
-const same = (a: Screen, b: Screen) => JSON.stringify(a) === JSON.stringify(b);
+// Back/Forward history comes from Voltron UI (default dedupe and 100-step cap).
+export const nav = createHistory<Screen>({ initial: start });
 
 interface UIStore {
-  history: Screen[];
-  index: number;
+  /** Mirrors `nav.getState().current` so existing readers keep working. */
   screen: Screen;
   navigate: (screen: Screen) => void;
-  goBack: () => void;
-  goForward: () => void;
 
   filter: KnowledgeFilter;
   setFilter: (patch: Partial<KnowledgeFilter>) => void;
@@ -33,25 +32,10 @@ interface UIStore {
   closeSettings: () => void;
 }
 
-const start: Screen = { name: "learnings" };
-
 export const useUIStore = create<UIStore>((set, get) => ({
-  history: [start],
-  index: 0,
   screen: start,
   navigate: (screen) => {
-    const { history, index } = get();
-    if (same(history[index], screen)) return;
-    const next = [...history.slice(0, index + 1), screen].slice(-MAX_HISTORY);
-    set({ history: next, index: next.length - 1, screen });
-  },
-  goBack: () => {
-    const { history, index } = get();
-    if (index > 0) set({ index: index - 1, screen: history[index - 1] });
-  },
-  goForward: () => {
-    const { history, index } = get();
-    if (index < history.length - 1) set({ index: index + 1, screen: history[index + 1] });
+    nav.push(screen);
   },
 
   filter: EMPTY_FILTER,
@@ -61,3 +45,9 @@ export const useUIStore = create<UIStore>((set, get) => ({
   openSettings: (tab = "general") => set({ settingsTab: tab }),
   closeSettings: () => set({ settingsTab: null }),
 }));
+
+// Back, Forward, the shortcuts and navigate() all move `nav`; keep `screen` in step.
+nav.subscribe(() => {
+  const { current } = nav.getState();
+  if (useUIStore.getState().screen !== current) useUIStore.setState({ screen: current });
+});

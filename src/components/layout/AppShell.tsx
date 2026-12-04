@@ -2,16 +2,16 @@
 // column (or its icon rail when closed), the main panel and a right panel.
 import {
   AppFrame,
-  isTyping,
   Main,
   Pane,
   PaneWorkspace,
   SidePanel,
+  useHistoryShortcuts,
   usePanelLayout,
 } from "@jordanpapaleo/voltron-ui";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import { judgementLayout, judgementPanes } from "../../store/layout";
-import { type Screen, useUIStore } from "../../store/ui";
+import { nav, type Screen, useUIStore } from "../../store/ui";
 import { PanelErrorBanner } from "../PanelErrorBanner";
 import { SettingsModal } from "../settings/SettingsModal";
 import { AppToolbar } from "./AppToolbar";
@@ -28,19 +28,9 @@ const SCREEN_TITLES: Record<Screen["name"], string> = {
 
 export function AppShell({ paused, children }: { paused: boolean | null; children: ReactNode }) {
   const layout = usePanelLayout(judgementLayout);
-  const { goBack, goForward, settingsTab, closeSettings, screen } = useUIStore();
+  const { settingsTab, closeSettings, screen } = useUIStore();
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (!e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-      if (isTyping(e.target)) return;
-      e.preventDefault();
-      if (e.key === "ArrowLeft") goBack();
-      else goForward();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [goBack, goForward]);
+  useHistoryShortcuts(nav);
 
   return (
     <AppFrame>

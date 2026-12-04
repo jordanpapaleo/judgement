@@ -95,7 +95,6 @@ input[type="range"] {
   font-family: var(--vt-font-family, inherit);
   font-size: var(--vt-font-size, inherit);
   line-height: var(--vt-line-height, inherit);
-  max-width: 72ch;
 }
 .prose-document h1 {
   font-size: 1.9em;

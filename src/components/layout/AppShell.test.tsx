@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTER } from "../../lib/knowledge";
 import { reportPanelError, usePanelErrors } from "../../store/errors";
 import { judgementLayout, judgementLeftDock } from "../../store/layout";
-import { useUIStore } from "../../store/ui";
+import { nav, useUIStore } from "../../store/ui";
 import { backend, item, overview, renderWithClient } from "../../test/backend";
 import { AppShell } from "./AppShell";
 
@@ -33,10 +33,8 @@ beforeEach(() => {
   judgementLayout.setOpen("left", true);
   judgementLayout.setOpen("right", false);
   judgementLayout.resize("left", 220);
+  nav.reset({ name: "learnings" });
   useUIStore.setState({
-    history: [{ name: "learnings" }],
-    index: 0,
-    screen: { name: "learnings" },
     filter: EMPTY_FILTER,
     settingsTab: null,
   });
@@ -68,6 +66,40 @@ describe("AppShell", () => {
     expect(useUIStore.getState().screen).toEqual({ name: "learnings" });
     await userEvent.click(screen.getByRole("button", { name: "Forward" }));
     expect(useUIStore.getState().screen).toEqual({ name: "knowledge" });
+  });
+
+  it("steps back and forward with the keyboard, but not while typing", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    act(() => useUIStore.getState().navigate({ name: "knowledge" }));
+    act(() => useUIStore.getState().navigate({ name: "help" }));
+    await userEvent.keyboard("{Meta>}[[{/Meta}");
+    expect(useUIStore.getState().screen).toEqual({ name: "knowledge" });
+    await userEvent.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+    expect(useUIStore.getState().screen).toEqual({ name: "learnings" });
+    await userEvent.keyboard("{Meta>}]{/Meta}");
+    expect(useUIStore.getState().screen).toEqual({ name: "knowledge" });
+
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    await userEvent.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+    expect(useUIStore.getState().screen).toEqual({ name: "knowledge" });
+    input.remove();
+  });
+
+  it("shows an empty state when going back to a deleted item", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    act(() => useUIStore.getState().navigate({ name: "edit", id: "gone" }));
+    act(() => useUIStore.getState().navigate({ name: "knowledge" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(useUIStore.getState().screen).toEqual({ name: "edit", id: "gone" });
+    expect(screen.getByRole("region", { name: "Edit" })).toBeInTheDocument();
+  });
+
+  it("does not push a step for the screen you are already on", () => {
+    useUIStore.getState().navigate({ name: "knowledge" });
+    useUIStore.getState().navigate({ name: "knowledge" });
+    expect(nav.getState().entries).toHaveLength(2);
   });
 
   it("filters Knowledge from the Tags and Scopes sections", async () => {
