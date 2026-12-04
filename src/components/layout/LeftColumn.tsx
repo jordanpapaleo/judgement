@@ -89,10 +89,19 @@ const count = (n: number, highlight = false) => (
 /** The locked header window: the app name. */
 export function HeaderTool() {
   return (
-    <div className="flex min-w-0 items-center gap-2 overflow-hidden p-2 px-2 py-2 font-semibold">
-      <Icon icon="uil:balance-scale" className="h-5 w-5 text-primary" aria-hidden="true" />
+    <Nav.Title
+      icon={
+        <img
+          src="/app-icon.png"
+          alt=""
+          width={24}
+          height={24}
+          className="h-6 w-6 shrink-0 rounded-md"
+        />
+      }
+    >
       Judgement
-    </div>
+    </Nav.Title>
   );
 }
 

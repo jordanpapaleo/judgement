@@ -11,9 +11,6 @@
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
-  /* Guidance text size — overridden at runtime from Settings › Typography. */
-  --content-font-size: 14px;
-  --content-line-height: 1.6;
 }
 
 :root,
@@ -32,7 +29,6 @@ body {
   margin: 0;
   background-color: var(--color-base-100);
   color: var(--color-base-content);
-  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
@@ -60,9 +56,11 @@ input[type="range"] {
   color: var(--color-text-muted);
 }
 
+/* Guidance and document text follow Settings › Typography (Voltron's --vt-* variables). */
 .prose-guidance {
-  font-size: var(--content-font-size);
-  line-height: var(--content-line-height);
+  font-family: var(--vt-font-family, inherit);
+  font-size: var(--vt-font-size, inherit);
+  line-height: var(--vt-line-height, inherit);
 }
 .prose-guidance p {
   margin: 0 0 0.5em;
@@ -94,8 +92,9 @@ input[type="range"] {
 
 /* Long-form documents rendered in the app (the setup guide). */
 .prose-document {
-  font-size: var(--content-font-size);
-  line-height: var(--content-line-height);
+  font-family: var(--vt-font-family, inherit);
+  font-size: var(--vt-font-size, inherit);
+  line-height: var(--vt-line-height, inherit);
   max-width: 72ch;
 }
 .prose-document h1 {

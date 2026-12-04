@@ -5,9 +5,12 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./lib/icons";
 import { makeQueryClient } from "./lib/queries";
+import { applyJudgementTypography } from "./lib/typography";
 import "./styles.css";
 
 applyTerminalSettings();
+
+applyJudgementTypography();
 
 const client = makeQueryClient();
 

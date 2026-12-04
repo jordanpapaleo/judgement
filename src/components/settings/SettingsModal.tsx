@@ -3,11 +3,12 @@
 // section for participation and inception mode.
 import { Icon } from "@iconify/react";
 import {
-  SettingRange,
+  orderSettingsSections,
   SettingsDialog,
-  ThemePicker,
   type ToolDefinition,
+  themesSettingsSection,
   toolSettingsSections,
+  typographySettingsSection,
 } from "@jordanpapaleo/voltron-ui";
 import { chatTool } from "@jordanpapaleo/voltron-ui/chat";
 import { terminalTool } from "@jordanpapaleo/voltron-ui/terminal";
@@ -30,18 +31,11 @@ import {
 } from "../../lib/queries";
 import { terminalBackend } from "../../lib/terminal";
 import { THEMES } from "../../lib/themes";
+import { TYPOGRAPHY_DEFAULTS } from "../../lib/typography";
 import { reportPanelError } from "../../store/errors";
-import { useSettingsStore } from "../../store/settings";
 import { useThemeStore } from "../../store/theme";
 import type { SettingsTab } from "../../store/ui";
 import { inputClass, Notice } from "../ui";
-
-const TABS: { id: SettingsTab; label: string; icon: string }[] = [
-  { id: "agents", label: "Agents", icon: "uil:robot" },
-  { id: "typography", label: "Typography", icon: "uil:text-size" },
-  { id: "themes", label: "Themes", icon: "uil:palette" },
-  { id: "general", label: "General", icon: "uil:sliders-v-alt" },
-];
 
 const toolIcon = (name: string) => <Icon icon={name} className="h-4 w-4" aria-hidden="true" />;
 
@@ -89,22 +83,22 @@ export function SettingsModal({ tab, onClose }: { tab: SettingsTab; onClose: () 
   const [active, setActive] = useState<string>(tab);
   useEffect(() => setActive(tab), [tab]);
   const toolSections = useMemo(toolSettings, []);
+  const { theme, setTheme } = useThemeStore();
+  const sections = orderSettingsSections([
+    {
+      id: "general",
+      label: "General",
+      icon: toolIcon("uil:sliders-v-alt"),
+      render: () => <GeneralTab />,
+    },
+    typographySettingsSection({ defaults: TYPOGRAPHY_DEFAULTS }),
+    themesSettingsSection({ value: theme.id, onChange: setTheme, themes: SORTED_THEMES }),
+    ...toolSections,
+    { id: "agents", label: "Agents", icon: toolIcon("uil:robot"), render: () => <AgentsTab /> },
+  ]);
   return (
     <SettingsDialog onClose={onClose} section={active} onSectionChange={setActive}>
-      {TABS.map((t) => (
-        <SettingsDialog.Section
-          key={t.id}
-          id={t.id}
-          label={t.label}
-          icon={<Icon icon={t.icon} className="h-4 w-4" aria-hidden="true" />}
-        >
-          {t.id === "agents" && <AgentsTab />}
-          {t.id === "typography" && <TypographyTab />}
-          {t.id === "themes" && <ThemesTab />}
-          {t.id === "general" && <GeneralTab />}
-        </SettingsDialog.Section>
-      ))}
-      {toolSections.map((section) => (
+      {sections.map((section) => (
         <SettingsDialog.Section
           key={section.id}
           id={section.id}
@@ -348,43 +342,7 @@ function TemperatureGauge() {
   );
 }
 
-// ── Typography (Helm's sliders, applied to guidance text) ───────────────────
-
-function TypographyTab() {
-  const { display, update, reset } = useSettingsStore();
-  return (
-    <div className="flex flex-col gap-5">
-      <SettingRange
-        label="Font Size"
-        value={display.fontSize}
-        min={12}
-        max={20}
-        unit="pt"
-        onChange={(fontSize) => update({ fontSize })}
-      />
-      <SettingRange
-        label="Line Height"
-        value={display.lineHeight}
-        min={1.2}
-        max={2.2}
-        step={0.1}
-        unit="em"
-        onChange={(lineHeight) => update({ lineHeight })}
-      />
-      <p className="prose-guidance rounded-lg bg-base-100 p-4">
-        Assert only the decisions the parent makes. Don't re-test what a child, helper or hook
-        already covers.
-      </p>
-      <div className="border-t border-base-300 pt-4">
-        <button type="button" onClick={reset} className="btn btn-ghost btn-sm">
-          Restore Defaults
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ── Themes (the shared picker, light themes first) ─────────────────────────
+// ── Themes (light themes first) ─────────────────────────────────────────────
 
 const SORTED_THEMES = [...THEMES].sort((a, b) =>
   a.colorScheme !== b.colorScheme
@@ -393,11 +351,6 @@ const SORTED_THEMES = [...THEMES].sort((a, b) =>
       : 1
     : a.name.localeCompare(b.name),
 );
-
-function ThemesTab() {
-  const { theme, setTheme } = useThemeStore();
-  return <ThemePicker value={theme.id} onChange={setTheme} themes={SORTED_THEMES} />;
-}
 
 // ── General ────────────────────────────────────────────────────────────────
 

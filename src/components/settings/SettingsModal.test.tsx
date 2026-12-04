@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { TYPOGRAPHY_KEY } from "@jordanpapaleo/voltron-ui";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -97,17 +98,35 @@ describe("SettingsModal", () => {
       "aria-orientation",
       "vertical",
     );
+    expect(screen.getByRole("heading", { name: "Typography" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Font size" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Line height" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Font" })).toBeInTheDocument();
+  });
+
+  it("orders sections General, Typography, Themes, Models, Terminal, Agents", () => {
+    renderWithClient(<SettingsModal tab="general" onClose={vi.fn()} />);
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
-      "Agents",
+      "General",
       "Typography",
       "Themes",
-      "General",
       "Models",
       "Terminal",
+      "Agents",
     ]);
-    expect(screen.getByRole("heading", { name: "Typography" })).toBeInTheDocument();
-    expect(screen.getByRole("slider", { name: "Font Size" })).toBeInTheDocument();
-    expect(screen.getByRole("slider", { name: "Line Height" })).toBeInTheDocument();
+  });
+
+  it("persists a typography change to the shared key", async () => {
+    localStorage.clear();
+    renderWithClient(<SettingsModal tab="typography" onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole("slider", { name: "Font size" }), {
+      target: { value: "20" },
+    });
+    expect(JSON.parse(localStorage.getItem(TYPOGRAPHY_KEY) ?? "{}")).toMatchObject({
+      fontSize: 20,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Restore Defaults" }));
+    expect(JSON.parse(localStorage.getItem(TYPOGRAPHY_KEY) ?? "{}")).toEqual({});
   });
 
   it("follows a deep link to another section while open", async () => {
@@ -152,7 +171,7 @@ describe("SettingsModal tool sections", () => {
     }));
     renderWithClient(<SettingsModal tab="agents" onClose={vi.fn()} />);
     const names = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(names).toEqual(["Agents", "Typography", "Themes", "General", "Models", "Terminal"]);
+    expect(names).toEqual(["General", "Typography", "Themes", "Models", "Terminal", "Agents"]);
     await userEvent.click(screen.getByRole("tab", { name: "Models" }));
     expect(await screen.findByText("Not signed in")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "Terminal" }));

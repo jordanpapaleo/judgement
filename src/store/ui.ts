@@ -58,6 +58,6 @@ export const useUIStore = create<UIStore>((set, get) => ({
   setFilter: (patch) => set({ filter: { ...get().filter, ...patch } }),
 
   settingsTab: null,
-  openSettings: (tab = "agents") => set({ settingsTab: tab }),
+  openSettings: (tab = "general") => set({ settingsTab: tab }),
   closeSettings: () => set({ settingsTab: null }),
 }));
