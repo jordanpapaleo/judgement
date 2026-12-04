@@ -10,11 +10,12 @@ import { useEffect, useMemo, useState } from "react";
 import { chatBackend, chatStore } from "../../lib/chat";
 import { terminalBackend } from "../../lib/terminal";
 import { reportPanelError } from "../../store/errors";
-import { judgementRightDock } from "../../store/layout";
+import { judgementRightDock, LEFT_TOOLS } from "../../store/layout";
 import { useUIStore } from "../../store/ui";
 
 /** Which tools may go in which region, in "+" order. */
 export const JUDGEMENT_TOOL_CONFIG: ToolConfig = {
+  left: LEFT_TOOLS.map((t) => t.id),
   right: ["chat", "terminal"],
 };
 

@@ -1,8 +1,9 @@
-// Navigation column, styled after Helm's LeftColumn: views on top, Scopes and
-// Tags sections that filter Knowledge, Settings in the footer. When the panel
-// is closed it collapses to an icon rail.
+// The left panel: a Dock with a locked header window (the app name) over the
+// nav window (views, Scopes and Tags that filter Knowledge); Settings is the
+// SidePanel footer, outside the Dock. When the panel is closed it collapses to an icon rail.
 import { Icon } from "@iconify/react";
 import {
+  Dock,
   IconButton,
   Nav,
   IconRail as Rail,
@@ -11,6 +12,7 @@ import {
 import { repoName } from "../../lib/format";
 import { facets } from "../../lib/knowledge";
 import { useItems, useOverview } from "../../lib/queries";
+import { judgementLayout, judgementLeftDock, LEFT_TOOLS } from "../../store/layout";
 import { type Section, useUIStore } from "../../store/ui";
 
 const VIEWS: { id: Section; label: string; icon: string }[] = [
@@ -49,14 +51,25 @@ function HelpRow() {
   );
 }
 
+/** Rail clicks reopen the panel and focus the nav window if it's there. */
+function useRailNavigate() {
+  const navigate = useUIStore((s) => s.navigate);
+  return (to: Parameters<typeof navigate>[0]) => {
+    navigate(to);
+    judgementLayout.setOpen("left", true);
+    judgementLeftDock.focusTool("nav");
+  };
+}
+
 function HelpRailButton() {
   const help = useHelp();
+  const railNavigate = useRailNavigate();
   return (
     <IconButton
       label="Help"
       title="Setup guide"
       aria-current={help.active ? "page" : undefined}
-      onClick={help.open}
+      onClick={() => railNavigate({ name: "help" })}
       className={help.active ? "text-primary" : ""}
     >
       <Icon icon="uil:question-circle" className="h-5 w-5" aria-hidden="true" />
@@ -64,7 +77,7 @@ function HelpRailButton() {
   );
 }
 
-function SettingsButton() {
+export function SettingsButton() {
   const openSettings = useUIStore((s) => s.openSettings);
   return <SharedSettingsButton onClick={() => openSettings()} />;
 }
@@ -73,7 +86,18 @@ const count = (n: number, highlight = false) => (
   <span className={`text-xs ${highlight ? "text-primary" : "opacity-40"}`}>{n}</span>
 );
 
-export function LeftColumn() {
+/** The locked header window: the app name. */
+export function HeaderTool() {
+  return (
+    <div className="flex min-w-0 items-center gap-2 overflow-hidden p-2 px-2 py-2 font-semibold">
+      <Icon icon="uil:balance-scale" className="h-5 w-5 text-primary" aria-hidden="true" />
+      Judgement
+    </div>
+  );
+}
+
+/** The nav window: views and Help on top, Scopes and Tags, Settings in the footer. */
+export function NavTool() {
   const section = useSection();
   const counts = useCounts();
   const { navigate, filter, setFilter } = useUIStore();
@@ -90,13 +114,6 @@ export function LeftColumn() {
   return (
     <Nav label="Navigation" className="min-w-0 overflow-hidden">
       <Nav.Header>
-        <Nav.Title
-          icon={
-            <Icon icon="uil:balance-scale" className="h-5 w-5 text-primary" aria-hidden="true" />
-          }
-        >
-          Judgement
-        </Nav.Title>
         {VIEWS.map((v) => (
           <Nav.Row
             key={v.id}
@@ -174,20 +191,17 @@ export function LeftColumn() {
           </Nav.Section>
         )}
       </Nav.Body>
-      <Nav.Footer>
-        <SettingsButton />
-      </Nav.Footer>
     </Nav>
   );
 }
 
-/** The closed state: one icon per view, Settings at the bottom. */
+/** The closed state: one icon per view; Settings is the rail's footer. */
 export function IconRail() {
   const section = useSection();
   const counts = useCounts();
-  const navigate = useUIStore((s) => s.navigate);
+  const navigate = useRailNavigate();
   return (
-    <Rail label="Navigation">
+    <Rail label="Navigation" footer={<SettingsButton />}>
       {VIEWS.map((v) => (
         <IconButton
           key={v.id}
@@ -207,8 +221,19 @@ export function IconRail() {
         </IconButton>
       ))}
       <HelpRailButton />
-      <Rail.Spacer />
-      <SettingsButton />
     </Rail>
+  );
+}
+
+/** The left panel's windows, stacked top to bottom. */
+export function LeftColumn() {
+  return (
+    <Dock dock={judgementLeftDock} tools={LEFT_TOOLS} compact>
+      {(tab) => (
+        <Dock.Tab title={LEFT_TOOLS.find((t) => t.id === tab.tool)?.label ?? tab.tool}>
+          {tab.tool === "header" ? <HeaderTool /> : <NavTool />}
+        </Dock.Tab>
+      )}
+    </Dock>
   );
 }

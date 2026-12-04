@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTER } from "../../lib/knowledge";
 import { reportPanelError, usePanelErrors } from "../../store/errors";
-import { judgementLayout } from "../../store/layout";
+import { judgementLayout, judgementLeftDock } from "../../store/layout";
 import { useUIStore } from "../../store/ui";
 import { backend, item, overview, renderWithClient } from "../../test/backend";
 import { AppShell } from "./AppShell";
@@ -116,12 +116,14 @@ describe("AppShell", () => {
     expect(screen.getByRole("navigation", { name: "Navigation" })).toHaveClass("w-[52px]");
   });
 
-  it("keeps only Settings in the footer and lists Help with the views", async () => {
+  it("keeps Settings in the panel footer and lists Help with the views", async () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
     const nav = screen.getByRole("navigation", { name: "Navigation" });
-    const settings = within(nav).getByRole("button", { name: "Settings" });
-    const footer = settings.parentElement as HTMLElement;
-    expect(within(footer).getAllByRole("button")).toEqual([settings]);
+    expect(within(nav).queryByRole("button", { name: "Settings" })).not.toBeInTheDocument();
+    const footer = document.querySelector("[data-vt-panel-footer]") as HTMLElement;
+    expect(within(footer).getAllByRole("button")).toEqual([
+      within(footer).getByRole("button", { name: "Settings" }),
+    ]);
     const help = within(nav).getByRole("button", { name: /Help/ });
     expect(help).toHaveClass("vt-nav-row");
     await userEvent.click(help);
@@ -129,10 +131,51 @@ describe("AppShell", () => {
     expect(help).toHaveAttribute("aria-current", "page");
   });
 
-  it("shows the app name at the top of the left nav", () => {
+  it("keeps Settings reachable after the Nav window is closed", async () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
-    const nav = screen.getByRole("navigation", { name: "Navigation" });
-    expect(within(nav).getByText("Judgement")).toHaveClass("font-semibold", "px-2", "py-2");
+    const navTab = Object.values(judgementLeftDock.getState().groups)
+      .flatMap((g) => g.tabs)
+      .find((t) => t.tool === "nav");
+    act(() => judgementLeftDock.closeTab(navTab?.id as string));
+    expect(screen.queryByRole("navigation", { name: "Navigation" })).not.toBeInTheDocument();
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+      expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument();
+    } finally {
+      act(() => {
+        judgementLeftDock.openTool({ id: "nav" });
+      });
+    }
+  });
+
+  it("shows the app name in a locked header window above the nav", () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    const header = screen.getByRole("region", { name: "Judgement" });
+    expect(screen.getByText("Judgement")).toHaveClass("font-semibold", "px-2", "py-2");
+    expect(within(header).queryByRole("button")).not.toBeInTheDocument();
+    expect(within(header).queryByRole("tablist")).not.toBeInTheDocument();
+    const nav = screen.getByRole("region", { name: "Navigation" });
+    expect(header.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("keeps the left panel open in a narrow window", () => {
+    window.innerWidth = 500;
+    window.dispatchEvent(new Event("resize"));
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    expect(screen.getByRole("region", { name: "Navigation" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Learnings/ })).toHaveClass("vt-nav-row");
+    window.innerWidth = 1024;
+  });
+
+  it("reopens the closed panel from a rail icon and navigates", async () => {
+    renderWithClient(<AppShell paused={false}>content</AppShell>);
+    await userEvent.click(screen.getByRole("button", { name: "Toggle left panel" }));
+    const rail = screen.getByRole("navigation", { name: "Navigation" });
+    await userEvent.click(within(rail).getByRole("button", { name: /Knowledge/ }));
+    expect(useUIStore.getState().screen).toEqual({ name: "knowledge" });
+    expect(JSON.parse(localStorage.getItem("judgement.panels") ?? "{}").left.open).toBe(true);
+    expect(screen.getByRole("region", { name: "Navigation" })).toBeInTheDocument();
+    expect(judgementLeftDock.getState().layout.activeId).toBe("nav");
   });
 
   it("shows Paused as a warning status that resumes on click", () => {
@@ -149,7 +192,11 @@ describe("AppShell", () => {
     backend.on("plugin:voltron-terminal|resize", () => null);
     renderWithClient(<AppShell paused={false}>content</AppShell>);
     await userEvent.click(screen.getByRole("button", { name: "Toggle right panel" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add tool" }));
+    await userEvent.click(
+      within(screen.getByRole("complementary", { name: "Side panel" })).getByRole("button", {
+        name: "Add tool",
+      }),
+    );
     expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Chat", "Terminal"]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Terminal" }));
     await vi.waitFor(() =>

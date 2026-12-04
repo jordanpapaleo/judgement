@@ -15,11 +15,8 @@ import { type Screen, useUIStore } from "../../store/ui";
 import { PanelErrorBanner } from "../PanelErrorBanner";
 import { SettingsModal } from "../settings/SettingsModal";
 import { AppToolbar } from "./AppToolbar";
-import { IconRail, LeftColumn } from "./LeftColumn";
+import { IconRail, LeftColumn, SettingsButton } from "./LeftColumn";
 import { RightPanel } from "./RightPanel";
-
-/** Below this window width both side panels hide (Voltron's shared rule). */
-export const NARROW_WIDTH = 900;
 
 const SCREEN_TITLES: Record<Screen["name"], string> = {
   learnings: "Learnings",
@@ -46,11 +43,13 @@ export function AppShell({ paused, children }: { paused: boolean | null; childre
   }, [goBack, goForward]);
 
   return (
-    <AppFrame collapseBelow={NARROW_WIDTH}>
+    <AppFrame>
       <AppToolbar paused={paused} />
       <AppFrame.Body>
-        <SidePanel {...layout.panel("left")} collapsed={<IconRail />}>
-          <LeftColumn />
+        <SidePanel {...layout.panel("left")} collapsed={<IconRail />} footer={<SettingsButton />}>
+          <aside aria-label="Left panel" className="flex h-full min-h-0 flex-col p-1">
+            <LeftColumn />
+          </aside>
         </SidePanel>
         <Main className="p-1">
           <PaneWorkspace layout={judgementPanes}>
