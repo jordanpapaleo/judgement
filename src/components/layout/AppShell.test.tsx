@@ -136,9 +136,10 @@ describe("AppShell", () => {
     renderWithClient(<AppShell paused={false}>content</AppShell>);
     const pane = screen.getByRole("region", { name: "Learnings" });
     expect(within(pane).getByText("content")).toHaveClass("overflow-y-auto", "px-8", "py-6");
-    for (const name of ["Split right", "Split down", "Expand pane", "Close pane"]) {
-      expect(within(pane).getByRole("button", { name })).toBeDisabled();
-    }
+    // Hidden, not disabled: the main panel header keeps its title and no controls.
+    expect(
+      within(pane.querySelector("header") as HTMLElement).queryAllByRole("button"),
+    ).toHaveLength(0);
   });
 
   it("uses the shared nav rows and rail", async () => {

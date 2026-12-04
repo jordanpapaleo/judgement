@@ -42,7 +42,7 @@ export function AppShell({ paused, children }: { paused: boolean | null; childre
           </aside>
         </SidePanel>
         <Main className="p-1">
-          <PaneWorkspace layout={judgementPanes}>
+          <PaneWorkspace layout={judgementPanes} controls="none">
             {() => (
               <Pane title={SCREEN_TITLES[screen.name] ?? "Judgement"}>
                 <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6">{children}</div>
