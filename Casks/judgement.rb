@@ -1,6 +1,6 @@
 cask "judgement" do
-  version "0.2.0"
-  sha256 "a7f64404749cb8a7016ca539b8d244e0d068d97a56a93ceb20a0cacef9be09a1"
+  version "2.0.0"
+  sha256 "703d1cd22a80ed6337df7f5e56ca58a59cf2469428feaa67390b61307b830f74"
 
   url "https://github.com/jordanpapaleo/judgement/releases/download/v#{version}/Judgement_#{version}_aarch64.dmg"
   name "Judgement"
